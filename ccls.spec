@@ -1,6 +1,10 @@
 Name:           ccls
-Version:        0.20250815.1
+Version:        0.20261004
+%if 0%{?suse_version}
+Release:        1%{?dist}
+%else
 Release:        %autorelease
+%endif
 Summary:        C/C++/ObjC language server supporting cross references, hierarchies, completion and semantic highlighting
 Group:          Development Tools
 
@@ -8,6 +12,8 @@ License:        Apache-2.0 AND CC0-1.0 AND BSL-1.0
 URL:            https://github.com/MaskRay/ccls
 Source0:        %{URL}/archive/%{version}/%{name}-%{version}.tar.gz
 
+BuildRequires:  gcc-c++
+BuildRequires:  clang
 BuildRequires:  cmake >= 3.8
 BuildRequires:  clang-devel >= 7.0
 BuildRequires:  llvm-devel >= 7.0

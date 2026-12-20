@@ -13,7 +13,11 @@
 
 Name:           %{pkg_name}
 Version:        2025.07
+%if 0%{?suse_version}
+Release:        1%{?dist}
+%else
 Release:        %autorelease
+%endif
 Summary:        Compiler, simulator, and tools for the Bluespec Hardware Description Language
 
 License:        BSD-3-Clause
@@ -45,13 +49,20 @@ BuildRequires:  bison
 BuildRequires:  pkgconfig(tcl)
 BuildRequires:  autoconf
 BuildRequires:  gperf
-BuildRequires:  g++
+BuildRequires:  gcc-c++
 # vendored
 # BuildRequires:  stp-devel
 # BuildRequires:  yices-devel
+%if 0%{?suse_version}
+%global vimfiles_root %{_datadir}/vim/site
+# Upstream can install the AsciiDoc release notes without asciidoctor-pdf.
+%global release_options NOASCIIDOCTOR=1
+BuildRequires:  vim-data-common
+%else
 BuildRequires:  vim-filesystem
 BuildRequires:  rubygem-asciidoctor
 BuildRequires:  rubygem-asciidoctor-pdf
+%endif
 BuildRequires:  texlive-collection-bibtexextra
 BuildRequires:  texlive-collection-fontsextra
 BuildRequires:  texlive-collection-fontutils
@@ -84,17 +95,18 @@ documentation and release note for bluespec.
 
 %prep
 %setup -n bsc-%{version} -a10 -q
-%patch 0 -p1 -b .orig
+%patch -P 0 -p1 -b .orig
 sed -i "s|ABSNAME=.*\$|ABSNAME=\$(readlink -f -- \"\$0\")|g" src/comp/wrapper.sh
 rm -r src/vendor/yices/v2.6/yices2
 ln -sr yices2-%{yices2} src/vendor/yices/v2.6/yices2
 
 
 %build
+export PATH="$PATH:/usr/sbin:/sbin"
 # NO_DEPS_CHECKS=1: skip the subrepo check (this deriviation uses yices.src instead of the subrepo)
 # LDCONFIG=ldconfig: https://github.com/B-Lang-org/bsc/pull/43
 # STP_STUB=1: https://github.com/B-Lang-org/bsc/pull/278
-%make_build NO_DEPS_CHECKS=1 LDCONFIG=ldconfig STP_STUB=1 install-src install-release install-doc
+%make_build NO_DEPS_CHECKS=1 LDCONFIG=ldconfig STP_STUB=1 %{?release_options} install-src install-release install-doc
 %make_build -C src/comp install-extra
 
 

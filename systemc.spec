@@ -1,16 +1,20 @@
 Name:           systemc
 Version:        3.0.0
+%if 0%{?suse_version}
+Release:        1%{?dist}
+%else
 Release:        %autorelease
+%endif
 Summary:        SystemC is a set of C++ classes and macros which provide an event-driven simulation interface
 
 License:        ASL 2.0 
 URL:            https://www.accellera.org/downloads/standards/systemc
-Source0:        https://github.com/accellera-official/systemc/archive/refs/tags/3.0.0.tar.gz
+Source0:        https://github.com/accellera-official/systemc/archive/refs/tags/%{version}.tar.gz
 
 Patch0: https://github.com/alexfanqi/copr-alexfanqi-personal/raw/master/systemc-CMakeLists-build-both-static-and-dynamic.patch
 Patch1: https://github.com/alexfanqi/copr-alexfanqi-personal/raw/master/systemc-install-pkgconf.patch
 
-BuildRequires:  cmake ninja-build chrpath cmake binutils gcc gcc-c++
+BuildRequires:  cmake binutils gcc gcc-c++ make
 
 %description
 SystemC addresses the need for a system design and verification language that spans hardware 
@@ -31,29 +35,33 @@ analog/mixed-signal modeling, architectural exploration, performance modeling, s
 functional verification, and high-level synthesis.
 
 %prep
-%setup -q
-%patch0 -p1
-%patch1 -p1
+%autosetup -p1
 
 %build
-%define __builder ninja
-%cmake -DCMAKE_INSTALL_PREFIX=%{_prefix} -DCMAKE_INSTALL_INCLUDEDIR=include/systemc -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17 -G Ninja .
+# SystemC applications supply sc_main when linking against the library.
+%if 0%{?suse_version}
+%global systemc_ldflags -DCMAKE_SHARED_LINKER_FLAGS="%{?build_ldflags} -Wl,--as-needed -Wl,-z,now"
+%endif
+%cmake -DCMAKE_INSTALL_INCLUDEDIR=include/systemc \
+       %{?systemc_ldflags} \
+       -DCMAKE_INSTALL_LIBDIR=%{_lib} \
+       -DCMAKE_SKIP_INSTALL_RPATH=ON \
+       -DBUILD_SHARED_LIBS=ON \
+       -DCMAKE_CXX_STANDARD=17
 %cmake_build
 
 %install
-rm -rf $RPM_BUILD_ROOT
-mkdir -p %{buildroot}%{_bindir}
 %cmake_install
-chrpath --delete %{buildroot}%{_libdir}/libsystemc.so.%{version}
 
 %files
-%license %{_datadir}/doc/systemc/LICENSE
-%doc %{_datadir}/doc/systemc
+%license %{_docdir}/systemc/LICENSE
+%doc %{_docdir}/systemc
 %{_libdir}/libsystemc.so*
 
 %files devel
 %{_libdir}/libsystemc.a
-%{_libdir}/cmake
+%{_libdir}/cmake/SystemCLanguage/
+%{_libdir}/cmake/SystemCTLM/
 %{_includedir}/systemc
 %{_datadir}/pkgconfig/*.pc
 

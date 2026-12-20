@@ -2,7 +2,11 @@
 
 Name:           uvm-systemc
 Version:        1.0beta6
+%if 0%{?suse_version}
+Release:        1%{?dist}
+%else
 Release:        %autorelease
+%endif
 Summary:        Universal Verification Methodology (UVM) for SystemC
 
 License:        Apache-2.0
@@ -33,23 +37,27 @@ Development files for uvm-systemc
 %prep
 %setup -q -n %{name}-%{src_version}
 %patch -P 0 -p1
+%ifarch aarch64
+# GCC on AArch64 already targets 64 bits and rejects the x86 -m64 flag.
+sed -i 's/ -m${CPU_ARCH}//g' configure
+%endif
 
 %build
-./configure --prefix=%{_prefix} --libdir=%{_libdir} --includedir=%{_includedir}/uvm-systemc --with-arch-suffix=no --with-systemc=%{_prefix}
+CXXFLAGS="%{optflags} -std=c++17" ./configure --prefix=%{_prefix} --libdir=%{_libdir} --includedir=%{_includedir}/uvm-systemc --with-arch-suffix=no --with-systemc=%{_prefix}
 %make_build
 
 %install
-%make_install
+%make_install -C src
+rm -f %{buildroot}%{_libdir}/libuvm-systemc.la
 
 %files
-%license %{_prefix}/LICENSE
-%doc %{_prefix}/docs/*.pdf
-%doc %{_prefix}/NOTICE
-%doc %{_prefix}/README.md
-%{_libdir}/*.so
+%license LICENSE NOTICE
+%doc README.md RELEASENOTES docs/*.pdf
+%{_libdir}/libuvm-systemc-%{src_version}.so
 
 %files devel
-%{_libdir}/*.a
+%{_libdir}/libuvm-systemc.so
+%{_libdir}/libuvm-systemc.a
 %{_includedir}/uvm-systemc
 %{_libdir}/pkgconfig/*.pc
 

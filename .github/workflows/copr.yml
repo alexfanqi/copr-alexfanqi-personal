@@ -1,0 +1,23 @@
+name: COPR
+on:
+  push:
+    branches: [master]
+    paths: ['*.spec', '*.patch']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build changed packages and check results
+        env:
+          BEFORE: ${{ github.event.before }}
+          COPR_WEBHOOK_BASE: ${{ secrets.COPR_WEBHOOK_BASE }}
+        run: bash scripts/copr-ci.sh

@@ -1,33 +1,48 @@
 %global qt_module qtquickeffectmaker
 
-#global examples 1
+# COPR creates one source RPM for all selected chroots. Include each
+# source so the binary build can select the matching private Qt API.
+%global qt_leap 6.9.1
+%global qt_f44 6.11.3
+%global qt_current 6.12.1
 
-#global unstable 1
-%if 0%{?unstable}
-%global prerelease rc2
-%endif
-
-Summary: Qt6 - Quick EffectMaker Tool 
 Name:    qt6-%{qt_module}
-Version: 6.10.3
-Release: %autorelease
-
-# See LICENSE.GPL LICENSE.LGPL LGPL_EXCEPTION.txt, for details
-# See also http://doc.qt.io/qt-5/licensing.html
-License: GPLv3 with exceptions
-Url:     http://www.qt.io
-%global majmin %(echo %{version} | cut -d. -f1-2)
-%global qt_version %(echo %{version} | cut -d~ -f1)
-
-%if 0%{?unstable}
-Source0: https://download.qt.io/development_releases/qt/%{majmin}/%{qt_version}/submodules/%{qt_module}-everywhere-src-%{qt_version}-%{prerelease}.tar.xz
+Summary: Qt 6 Quick Effect Maker
+# Leap 16's RPM macros can leave leap_version as a literal placeholder.
+%if "%{?dist}" == ".suse.lp160" || "%{?leap_version}" == "160000"
+Version: %{qt_leap}
+%global qt_source 2
+%elif 0%{?fedora} == 44
+Version: %{qt_f44}
+%global qt_source 1
 %else
-Source0: https://download.qt.io/official_releases/qt/%{majmin}/%{version}/submodules/%{qt_module}-everywhere-src-%{version}.tar.xz
+Version: %{qt_current}
+%global qt_source 0
 %endif
+%if 0%{?suse_version}
+Release: 1%{?dist}
+%else
+Release: %autorelease
+%endif
+License: GPL-3.0-only
+URL:     https://www.qt.io/
+
+Source0: https://download.qt.io/official_releases/qt/6.12/%{qt_current}/submodules/%{qt_module}-everywhere-src-%{qt_current}.tar.xz
+Source1: https://download.qt.io/official_releases/qt/6.11/%{qt_f44}/submodules/%{qt_module}-everywhere-src-%{qt_f44}.tar.xz
+Source2: https://download.qt.io/archive/qt/6.9/%{qt_leap}/submodules/%{qt_module}-everywhere-src-%{qt_leap}.tar.xz
 Patch0:  https://github.com/alexfanqi/copr-alexfanqi-personal/raw/master/qt6-qtquickeffectmaker-qml-fix.patch
 
 BuildRequires: cmake
 BuildRequires: gcc-c++
+%if 0%{?suse_version}
+BuildRequires: ninja
+BuildRequires: qt6-macros
+BuildRequires: cmake(Qt6Core) >= %{version}
+BuildRequires: qt6-quick-private-devel
+BuildRequires: qt6-shadertools-private-devel
+BuildRequires: qt6-quick3dglslparser-private-devel
+Requires:      qt6-declarative-imports
+%else
 BuildRequires: ninja-build
 BuildRequires: qt6-rpm-macros >= %{version}
 BuildRequires: qt6-qtbase-static >= %{version}
@@ -37,6 +52,7 @@ BuildRequires: qt6-qtdeclarative-devel
 BuildRequires: qt6-qtdeclarative-static
 BuildRequires: qt6-qtshadertools-devel
 BuildRequires: qt6-qtquick3d-devel
+%endif
 
 %description
 The Qt 6 Quick Effect Maker 
@@ -50,40 +66,29 @@ Requires: %{name}%{?_isa} = %{version}-%{release}
 %endif
 
 %prep
-%autosetup -n %{qt_module}-everywhere-src-%{qt_version}%{?unstable:-%{prerelease}} -p1
-
+%setup -q -T -b %{qt_source} -n %{qt_module}-everywhere-src-%{version}
+%patch -P 0 -p1
 
 %build
-
-%cmake_qt6 \
-        -DQT_BUILD_EXAMPLES=%{?examples:ON}%{!?examples:OFF}
-
+%cmake_qt6 -DQT_BUILD_EXAMPLES=%{?examples:ON}%{!?examples:OFF} \
+           -DQT_GENERATE_SBOM=OFF
+%if 0%{?suse_version}
+%{qt6_build}
+%else
 %cmake_build
-
+%endif
 
 %install
+%if 0%{?suse_version}
+%{qt6_install}
+%else
 %cmake_install
-
-# hardlink files to %{_bindir}, add -qt6 postfix to not conflict
-mkdir %{buildroot}%{_bindir}
-pushd %{buildroot}%{_qt6_bindir}
-for i in * ; do
-  case "${i}" in
-    qqem)
-      ln -v  ${i} %{buildroot}%{_bindir}/${i}-qt6
-      ;;
-    *)
-      ln -v  ${i} %{buildroot}%{_bindir}/${i}
-      ;;
-  esac
-done
-popd
-
-%ldconfig_scriptlets
+%endif
+mkdir -p %{buildroot}%{_bindir}
+ln %{buildroot}%{_qt6_bindir}/qqem %{buildroot}%{_bindir}/qqem-qt6
 
 %files
 %license LICENSES/*
-%{_qt6_archdatadir}/sbom/qqeffectmaker-%{qt_version}.spdx
 %{_bindir}/qqem-qt6
 %{_qt6_bindir}/qqem
 %{_qt6_qmldir}/QtQuickEffectMaker/
@@ -95,7 +100,7 @@ popd
 
 
 %changelog
-* Sun Jun 20 2026 Alex Fan <alex.fan.q@gmail.com> - 6.10.3-1
+* Sat Jun 20 2026 Alex Fan <alex.fan.q@gmail.com> - 6.10.3-1
 - 6.10.3
 
 * Tue Jan 06 2026 Alex Fan <alex.fan.q@gmail.com> - 6.9.3-1

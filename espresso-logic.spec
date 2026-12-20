@@ -1,6 +1,10 @@
 Name:           espresso-logic
-Version:        2.4
+Version:        2.5.1
+%if 0%{?suse_version}
+Release:        1%{?dist}
+%else
 Release:        %autorelease
+%endif
 Summary:        A tool to produce a minimal equivalent representation of a Boolean function
 Group:          Development/Tools
 
@@ -13,6 +17,7 @@ Source0:        %{url}/archive/v%{version}/espresso-%{version}.tar.gz
 BuildRequires:  gcc
 BuildRequires:  cmake
 BuildRequires:  make
+BuildRequires:  /usr/bin/asciidoctor
 
 # If this package replaces an older generic 'espresso' package
 Provides:       espresso = %{version}-%{release}
@@ -26,8 +31,6 @@ and produces a minimal equivalent representation.
 %autosetup -n espresso-%{version}
 
 %build
-export CFLAGS="%{optflags} -std=c99"
-
 %cmake
 %cmake_build
 
@@ -40,7 +43,6 @@ export CFLAGS="%{optflags} -std=c99"
 %files
 %{_bindir}/espresso
 %{_mandir}/man1/espresso.1*
-%{_mandir}/man5/espresso.5*
 
 %changelog
 * Tue Jan 06 2026 Alex Fan <alex.fan.q@gmail.com> - 2.4-1
